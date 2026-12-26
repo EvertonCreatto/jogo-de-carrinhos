@@ -52,11 +52,11 @@ const Abertura = {
   des() {
     const m = Mundos.lista[0]; ceu(m, T * 40); c.fillStyle = m.chao; c.fillRect(0, 510, W, 210); poe(figura('fa0', 220, 290, m.fundo[0].desenha), W * .13, 530); poe(figura('fa1', 280, 260, m.fundo[1].desenha), W * .85, 530);
     c.fillStyle = m.estradaBorda; c.fillRect(0, 540, W, 86); c.fillStyle = m.estrada; c.fillRect(0, 548, W, 68);
-    A.em(c, W / 2 - 170, 590 + Math.sin(T * 9) * 2, 0, 1.25, c => Carro.desenha(c, T * 6));
-    const n = Carro.d.nome; texto(n ? 'Os Carrinhos de' : 'Meus', W / 2, 92, 58, '#fff'); texto(n || 'Carrinhos', W / 2, 190, 118, '#ffd84d', '#d9417f');
+    A.em(c, W / 2 - 170, 590 + Math.sin(T * 9) * 2, 0, 1.25, c => Carro.desenha(c, T * 6, false, Carro.d.mot === 0)); if (Carro.d.mot === 0) A.em(c, W / 2 - 390, 612, 0, 1.25, c => corpoMenina(c, T, Math.max(0, Math.sin(T * .8)) > .5 ? 1 : 0)); A.em(c, W / 2 - 20 + Math.sin(T * 1.3) * 60, 340 + Math.sin(T * 3) * 18, 0, 1.4, c => abelhinha(c, T));
+    const n = Carro.d.nome; texto(n ? 'Os Carrinhos da' : 'Meus', W / 2, 92, 58, '#fff'); texto(n || 'Carrinhos', W / 2, 190, 118, '#ffd84d', '#d9417f');
     botao(W / 2 + 190, 470, 84, '#ff5d86', I.play, () => { Som.toca('festa'); Som.fala('Vamos arrumar o carrinho!'); vai(Garagem); }, true);
     botao(W - 70, 64, 32, '#9aa3b5', I.engrenagem, () => { }); botoes[botoes.length - 1].segura = true; if (this.segurando) texto('Segure...', W - 180, 64, 28);
-    botao(70, 64, 36, '#5cc8ff', I.som, () => { Som.ligado = !Som.ligado; if (Som.ligado) { Som.toca('festa'); Som.fala('Som ligado!'); } if (!Som.ligado && window.speechSynthesis) speechSynthesis.cancel(); });
+    botao(70, 64, 36, '#5cc8ff', I.som, () => { Som.ligado = !Som.ligado; if (Som.ligado) { Som.toca('festa'); Som.fala('Som ligado!'); } if (!Som.ligado) { window.speechSynthesis?.cancel(); window.AndroidVoz?.cala(); } });
   }, solta() { this.segurando = false; }
 };
 
@@ -85,7 +85,7 @@ const Garagem = {
     const tem = [4, 4][this.passo], bandeja = n => { const l = n * 104 + 24; A.rr(c, W / 2 - l / 2, 588, l, 116, 24, '#fff8e8', 5); return i => W / 2 - (n - 1) * 52 + i * 104; }, caixa = (x, sel) => A.rr(c, x - 45, 601, 90, 90, 18, sel ? '#ffe27a' : '#ffe9d6', sel ? 5 : 0);
     if (this.passo === 0) {
       const x = bandeja(8); MODELOS.forEach((m, i) => { caixa(x(i), Carro.d.modelo === i); const g = Carro.d.modelo; A.em(c, x(i), 674, 0, .29, c => { const v = Carro.d; Carro.d = { ...v, modelo: i, coisas: [] }; Carro.desenha(c); Carro.d = v; }); botoes.push({ x: x(i), y: 646, r: 50, acao: () => { Carro.d.modelo = i; Som.toca('mola'); solta(14, this.cx, this.cy - 60, { v: 420, cores: FESTA, tipo: 'estrela' }); } }); });
-      MOTORISTAS.forEach((f, i) => { const k = x(i + 4); caixa(k, Carro.d.mot === i); A.em(c, k, 654, 0, .95, c => f(c, Carro.d.var)); botoes.push({ x: k, y: 646, r: 50, acao: () => { if (i === 0 && Carro.d.mot === 0) Carro.d.var = (Carro.d.var + 1) % PESSOAS.length; Carro.d.mot = i; Som.toca('bicho'); } }); });
+      MOTORISTAS.forEach((f, i) => { const k = x(i + 4); caixa(k, Carro.d.mot === i); A.em(c, k, 654, 0, .95, c => f(c)); if (i === 0) { A.ov(c, k + 36, 610, 17, 17, '#5fd45f', 3); A.em(c, k + 36, 610, .7, 1, c => { A.rr(c, -4, -11, 8, 15, 2, '#fff', 0); A.pol(c, [[-4, 5], [4, 5], [0, 11]], '#fff', 0); }); } botoes.push({ x: k, y: 646, r: 50, acao: () => { const abre = i === 0 && Carro.d.mot === 0; Carro.d.mot = i; Som.toca('bicho'); if (abre) vai(Personagem); } }); });
     } else if (this.passo === 1) {
       const x = bandeja(tem); FERR.forEach((f, i) => { caixa(x(i), this.ferr === i); A.em(c, x(i), 648, 0, .85, c => f(c, this.corAtual())); botoes.push({ x: x(i), y: 646, r: 50, acao: () => { this.ferr = i; Som.toca('toque'); } }); });
       A.rr(c, 138, 78, 206, 500, 28, '#fff8e8', 6); const marca = (x, y) => { A.ov(c, x, y, 15, 15, '#fff', 3); A.li(c, [[x - 6, y], [x - 1, y + 6], [x + 7, y - 6]], '#3fae4c', 5); };
@@ -127,18 +127,34 @@ const Garagem = {
   }
 };
 
+// ---------- PERSONAGEM ----------
+const Personagem = {
+  f: 0, entra() { Som.fala('Vamos arrumar a menina!'); }, upd(dt) { this.f = Math.max(0, this.f - dt); },
+  des() {
+    c.fillStyle = '#ffe0ef'; c.fillRect(0, 0, W, H); for (let i = 0; i < 30; i++) A.pol(c, [0, 1, 2, 3, 4, 5].map(k => [(i * 211) % W + Math.sin(k * 1.047) * 30, (i * 157) % H + Math.cos(k * 1.047) * 30]), '#ffd2e6', 0);
+    const m = Carro.d.menina, x0 = W - 690, gx = x0 / 2; A.ov(c, gx, 640, Math.min(150, gx - 10), 28, '#ffb9d8', 0); A.em(c, gx, 640, 0, Math.min(2.7, gx / 62), c => corpoMenina(c, T, this.f > 0 ? 1 : 0)); A.em(c, gx + Math.sin(T) * gx * .5, 100 + Math.sin(T * 3) * 14, 0, 1.4, c => abelhinha(c, T));
+    A.rr(c, x0, 104, 670, 590, 34, '#fff8e8', 6);
+    [['pele', PELES], ['cabelo', CABELOS], ['penteado', PENTEADOS], ['acessorio', ACESSORIOS], ['roupa', ROUPAS]].forEach(([k, l], j) => l.forEach((v, i) => {
+      const x = x0 + 335 + (i - (l.length - 1) / 2) * 81, y = 164 + j * 117, sel = m[k] === i; if (k === 'penteado' || k === 'acessorio') { A.rr(c, x - 37, y - 45, 74, 92, 18, sel ? '#ffe27a' : '#ffe9d6', sel ? 5 : 0); A.em(c, x, y + 6, 0, .76, c => cabecaMenina(c, { ...m, [k]: i })); }
+      else if (v === 'abelha') { A.ov(c, x, y, sel ? 35 : 30, sel ? 35 : 30, '#ffd034', sel ? 8 : 4); c.save(); c.beginPath(); c.arc(x, y, 26, 0, 7); c.clip(); c.fillStyle = A.cor; c.fillRect(x - 30, y - 14, 60, 9); c.fillRect(x - 30, y + 5, 60, 9); c.restore(); } else A.ov(c, x, y, sel ? 35 : 30, sel ? 35 : 30, v, sel ? 8 : 4);
+      botoes.push({ x, y, rw: 40, rh: 50, acao: () => { m[k] = i; this.f = 1; Som.toca('estrela'); solta(10, gx, 330, { v: 380, cores: FESTA, tipo: 'estrela' }); } });
+    }));
+    botao(W - 72, 54, 44, '#5fd45f', (c, r) => A.li(c, [[-r * .4, 0], [-r * .08, r * .32], [r * .42, -r * .32]], '#fff', r * .24), () => { Carro.salva(); Som.toca('festa'); elogia(); vai(Garagem); }, true);
+  }
+};
+
 // ---------- MAPA ----------
 const Mapa = {
   entra() { Som.mundo = 2; }, upd() { },
   des() {
     c.fillStyle = '#ffdca8'; c.fillRect(0, 0, W, H); for (let i = 0; i < 40; i++) A.ov(c, (i * 173) % W, (i * 271) % H, 7, 7, '#ffd091', 0);
-    texto('Para onde vamos?', W / 2 + 20, 58, 46); const n = Mundos.lista.length, col = 3, cw = Math.min(330, (W - 260) / 3), ch = 264, x0 = W / 2 - cw;
+    texto(Carro.d.nome ? `Para onde vamos, ${Carro.d.nome}?` : 'Para onde vamos?', W / 2 + 20, 58, 46); const n = Mundos.lista.length, col = n > 6 ? 4 : 3, cw = Math.min(330, (W - (n > 6 ? 230 : 260)) / col), ch = 264;
     Mundos.lista.forEach((m, i) => {
-      const x = x0 + i % col * cw, y = 248 + Math.floor(i / col) * 300, w = cw - 34, k = 1 + (this.apertou === i ? .04 : 0);
+      const lin = Math.floor(i / col), naLinha = Math.min(col, n - lin * col), x = W / 2 + 40 + (i % col - (naLinha - 1) / 2) * cw, y = 248 + Math.floor(i / col) * 300, w = cw - 34, k = 1 + (this.apertou === i ? .04 : 0);
       A.em(c, x, y, Math.sin(T * 1.5 + i) * .012, k, () => {
         A.rr(c, -w / 2 - 9, -ch / 2 - 9, w + 18, ch + 18, 30, '#fff', 5); c.save(); A.rr(c, -w / 2, -ch / 2, w, ch, 22, m.ceu[0], 0); c.clip(); c.fillStyle = m.ceu[1]; c.fillRect(-w / 2, -30, w, 60); c.fillStyle = m.morroPerto; c.beginPath(); c.ellipse(0, 70, w * .7, 70, 0, 0, 7); c.fill(); c.fillStyle = m.chao; c.fillRect(-w / 2, 62, w, 80);
         poe(figura('m0' + m.id, m.fundo[0].w, m.fundo[0].h, m.fundo[0].desenha), -w * .28, 84, .62); poe(figura('m1' + m.id, m.fundo[1].w, m.fundo[1].h, m.fundo[1].desenha), w * .2, 84, .62); A.em(c, 0, 116, 0, .72, c => m.bichos[0].desenha(c, T, 0)); c.restore();
-      }); texto(m.nome, x, y + ch / 2 - 8, 32); if (Carro.d.ganhos[m.id]) A.estrela(c, x + w / 2 - 8, y - ch / 2 + 12, 32 + Math.sin(T * 3 + i) * 2, '#ffd84d', 5);
+      }); texto(m.nome, x, y + ch / 2 - 8, Math.min(32, cw * .13)); if (Carro.d.ganhos[m.id]) A.estrela(c, x + w / 2 - 8, y - ch / 2 + 12, 32 + Math.sin(T * 3 + i) * 2, '#ffd84d', 5);
       botoes.push({ x, y, rw: w / 2, rh: ch / 2, acao: () => { Som.toca('festa'); Som.fala(m.nome + '! Segure a seta verde para andar!'); vai(new Estrada(i)); } });
     });
     botao(66, 62, 38, '#ff9d3c', I.casa, () => vai(Abertura)); botao(70, H - 80, 46, '#5cc8ff', I.carro, () => vai(Garagem));
@@ -199,16 +215,17 @@ class Estrada {
     this.setas.forEach(q => { if (ve(q)) for (let i = 0; i < 3; i++) { c.globalAlpha = .5 + .5 * Math.sin(T * 9 - i); A.li(c, [[q - 40 + i * 42, this.alt(q) + 2], [q - 18 + i * 42, this.alt(q) + 17], [q - 40 + i * 42, this.alt(q) + 32]], '#ff7a2e', 11); } c.globalAlpha = 1; });
     this.molas.forEach(q => { if (ve(q)) { const y = this.alt(q); A.li(c, [[q - 14, y + 18], [q + 14, y + 10], [q - 14, y + 2], [q + 14, y - 5]], A.cor, 6); A.rr(c, q - 44, y - 18, 88, 15, 7, '#ff5d86'); } });
     this.loops.forEach(q => { if (ve(q, 500)) { const y = this.alt(q) - RAIO; [[56, A.cor], [48, m.estradaBorda], [30, m.estrada]].forEach(([l, k]) => { c.beginPath(); c.arc(q, y, RAIO + 22, 0, 7); c.strokeStyle = k; c.lineWidth = l; c.stroke(); }); for (let i = 0; i < 12; i++) A.estrela(c, q + Math.cos(i * .5236) * (RAIO + 42), y + Math.sin(i * .5236) * (RAIO + 42), 13, FESTA[(i + Math.floor(T * 4)) % 6], 0); } });
-    if (ve(this.fim, 500)) { const x = this.fim + 120, y = this.alt(x); [-150, 150].forEach(d => A.rr(c, x + d - 10, y - 330, 20, 340, 8, '#ff5d86')); A.rr(c, x - 172, y - 350, 344, 74, 12, '#fff'); for (let i = 0; i < 12; i++) for (let j = 0; j < 2; j++) if ((i + j) % 2) { c.fillStyle = A.cor; c.fillRect(x - 162 + i * 27, y - 340 + j * 27, 27, 27); } }
+    if (ve(this.fim, 500)) { const x = this.fim + 120, y = this.alt(x); [-150, 150].forEach(d => A.rr(c, x + d - 10, y - 330, 20, 340, 8, '#ff5d86')); A.rr(c, x - 172, y - 350, 344, 74, 12, '#fff'); for (let i = 0; i < 12; i++) for (let j = 0; j < 2; j++) if ((i + j) % 2) { c.fillStyle = A.cor; c.fillRect(x - 162 + i * 27, y - 340 + j * 27, 27, 27); } if (Carro.d.nome) texto(Carro.d.nome, x, y - 385, 60, '#ffd84d', '#d9417f'); }
     this.estrelas.forEach((e, i) => { if (!e.ok && ve(e.x)) poe(figura('est', 50, 50, c => A.estrela(c, 0, 0, 23, '#ffd034'), false), e.x, e.y + Math.sin(T * 4 + i) * 5); });
     this.itens.forEach(it => { if (!it.ok && ve(it.x)) { const y = this.alt(it.x) - 95 + Math.sin(T * 3) * 9; A.em(c, it.x, y, T * .5, 1, c => A.estrela(c, 0, 0, 92, 'rgba(255,255,255,.6)', 0, 10, .7)); A.em(c, it.x, y, 0, 1, c => m.itens[it.n].desenha(c, T)); } });
     const [px, py] = this.pos; if (this.ar) A.ov(c, px, this.alt(px) + 14, 70, 9, 'rgba(60,40,60,.2)', 0);
     A.em(c, px, py + 14, 0, 1, c => { c.translate(0, -45); c.rotate(this.rot - this.cambalhota); c.translate(0, 45); c.scale(ESC, ESC); c.save(); c.translate(0, this.loop ? 0 : Math.sin(T * 18) * 1.5); c.drawImage(this.sprite, -this.sprite.lw / 2, -this.sprite.oy + 20, this.sprite.lw, this.sprite.lh); c.restore(); Carro.rodas(c, this.giro); });
+    { const bx = this.bx = mix(this.bx ?? px, px + 125, .08), by = this.by = mix(this.by ?? py, py - 150, .08); A.em(c, bx + Math.sin(T * 1.7) * 26, by + Math.sin(T * 3.1) * 16, 0, 1, c => abelhinha(c, T)); }
     this.frentes.forEach(o => { if (ve(o.x)) { const d = m.frente[o.k]; poe(figura(m.id + 'p' + o.k, d.w, d.h, d.desenha), o.x, this.alt(o.x) + o.dy, o.s); } });
     this.bichos.forEach(b => { if (ve(b.x)) A.em(c, b.x, this.alt(b.x) + b.dy - Math.abs(Math.sin(b.f * 9)) * 38 * (b.f > 0), 0, 1, c => m.bichos[b.k].desenha(c, T + b.k, b.f)); });
     desenhaParticulas(false); c.restore(); clima(m, cx);
     // painel
-    const l = 340, x0 = W / 2 - l / 2; A.rr(c, x0 - 14, 26, l + 28, 26, 13, '#fff', 4); A.rr(c, x0 - 9, 31, 18 + l * lim(this.x / this.fim, 0, 1), 16, 8, '#ff8fc0', 0); this.itens.forEach(it => { if (!it.ok) A.estrela(c, x0 + l * it.x / this.fim, 39, 15, '#ffd84d', 3); }); A.em(c, x0 + l * lim(this.x / this.fim, 0, 1), 38, 0, .75, c => Carro.cabeca(c, Carro.d.mot, Carro.d.var));
+    const l = 340, x0 = W / 2 - l / 2; A.rr(c, x0 - 14, 26, l + 28, 26, 13, '#fff', 4); A.rr(c, x0 - 9, 31, 18 + l * lim(this.x / this.fim, 0, 1), 16, 8, '#ff8fc0', 0); this.itens.forEach(it => { if (!it.ok) A.estrela(c, x0 + l * it.x / this.fim, 39, 15, '#ffd84d', 3); }); A.em(c, x0 + l * lim(this.x / this.fim, 0, 1), 38, 0, .75, c => Carro.cabeca(c, Carro.d.mot));
     A.rr(c, W - 400, 18, 246, 84, 24, 'rgba(255,255,255,.75)', 4); this.itens.forEach((it, i) => { const X = W - 354 + i * 77; if (!it.ok) A.ov(c, X, 60, 24, 24, 'rgba(120,90,110,.25)', 0); else { const k = it.t * it.t * (3 - 2 * it.t); A.em(c, mix(W * .35, X, k), mix(330, 60, k), 0, mix(1.3, .6, k), c => m.itens[i].desenha(c, T)); } });
     A.estrela(c, 154, 62, 27, '#ffd034', 4); texto(this.cont, 214, 64, 38);
     botao(66, 62, 38, '#ff9d3c', I.casa, () => { Carro.salva(); vai(Mapa); }); botao(76, H - 80, 46, '#ffb03c', I.buzina, () => { Som.toca('buzina'); this.bichos.forEach(b => { if (ve(b.x, 0)) b.f = 1; }); });
@@ -231,7 +248,7 @@ class Atividade {
   upd(dt) { this.parado += dt; this.etapa = Math.min(this.alvo, this.etapa + dt * .8); if (this.fim && (this.fim += dt) > 4.4) vai(new Premio(this.i)); if (this.voa && (this.voa.k += dt * 2.4) >= 1) { const i = this.voa.i; this.voa = null; this.usa(i); } }
   des() {
     const m = this.m; ceu(m, 300); c.fillStyle = m.chao; c.fillRect(0, 500, W, 220); poe(figura(m.id + 'f0', m.fundo[0].w, m.fundo[0].h, m.fundo[0].desenha), W * .08, 520); poe(figura(m.id + 'f1', m.fundo[1].w, m.fundo[1].h, m.fundo[1].desenha), W * .74, 520, .9);
-    A.em(c, W * .19, 640, 0, .95, c => Carro.desenha(c)); A.ov(c, W * .47, 600, 270, 34, m.chaoEscuro, 0); A.em(c, W * .47, 606, 0, 1.3, c => m.cena.desenha(c, T, this.etapa));
+    A.em(c, W * .19, 640, 0, .95, c => Carro.desenha(c, 0, false, Carro.d.mot === 0)); if (Carro.d.mot === 0) A.em(c, W * .19 + 165, 664, 0, .92, c => corpoMenina(c, T, this.fim || this.etapa < this.alvo ? 1 : 0)); A.ov(c, W * .47, 600, 270, 34, m.chaoEscuro, 0); A.em(c, W * .47, 606, 0, 1.3, c => m.cena.desenha(c, T, this.etapa));
     m.bichos.forEach((b, i) => A.em(c, W * .36 + i * 170, 704 - (this.fim ? Math.abs(Math.sin(T * 6 + i)) * 40 : 0), 0, .9, c => b.desenha(c, T + i, this.fim ? 1 : 0)));
     for (let i = 0; i < 3; i++) { if (this.usados.includes(i) || preso?.i === i || this.voa?.i === i) continue; const [x, y] = this.lugar(i), k = i === this.alvo; A.ov(c, x, y, 74, 74, k ? '#fff6c2' : 'rgba(255,255,255,.65)', k ? 6 : 3); A.em(c, x, y, k ? Math.sin(T * 4) * .1 : 0, k ? 1.08 + Math.sin(T * 5) * .06 : .85, c => m.itens[i].desenha(c, T)); }
     const solto = (i, x, y) => A.em(c, x, y, Math.sin(T * 9) * .12, 1.5, c => m.itens[i].desenha(c, T)); if (preso?.item) solto(preso.i, preso.x, preso.y); if (this.voa) solto(this.voa.i, mix(this.lugar(this.voa.i)[0], W * .47, this.voa.k), mix(this.lugar(this.voa.i)[1], 430, this.voa.k));
@@ -251,6 +268,7 @@ class Premio {
   des() {
     ceu(this.m, 700); c.fillStyle = 'rgba(70,30,80,.35)'; c.fillRect(0, 0, W, H); const x = W / 2; A.em(c, x, 330, T * .15, 1, c => A.estrela(c, 0, 0, 420, 'rgba(255,240,170,.35)', 0, 14, .7));
     A.rr(c, x - 330, 90, 660, 470, 50, '#fff8e8', 7); for (let i = 0; i < 3; i++) { const k = lim((this.t - .4 - i * .4) * 4, 0, 1); if (k) A.em(c, x - 150 + i * 150, 120 - (i === 1) * 24, (1 - k) * 2, k * (1 + Math.sin(T * 3 + i) * .04), c => A.estrela(c, 0, 0, 68, '#ffd034', 6)); }
+    if (Carro.d.mot === 0) A.em(c, Math.max(80, x - 460), 690 - Math.abs(Math.sin(T * 5)) * 34, 0, 1.4, c => corpoMenina(c, T, 1)); A.em(c, Math.min(W - 60, x + 430) + Math.sin(T * 2) * 24, 260 + Math.sin(T * 3) * 24, 0, 1.7, c => abelhinha(c, T));
     if (!this.ab) { const b = Math.sin(T * 14) * .04 * (Math.sin(T * 2) > 0); A.em(c, x, 500, b, 1.35, c => { A.rr(c, -85, -120, 170, 120, 12, '#5fd4c0'); A.rr(c, -98, -150, 196, 42, 12, '#7be8d4'); A.rr(c, -16, -150, 32, 150, 2, '#ff5d86'); A.em(c, 0, -166, 0, 1.3, COISAS.laco); }); botoes.push({ x, y: 400, r: 170, acao: () => { this.ab = .001; Som.toca('item'); Som.fala('Você ganhou adesivos novos para o carrinho!'); confete(); solta(30, x, 380, { v: 520, cores: FESTA, tipo: 'estrela', tela: true }); } }); }
     else { texto('Adesivos novos!', x, 236, 46, '#ff5d86', '#fff'); for (let i = 0; i < 3; i++) { const k = lim((this.ab - i * .2) * 3, 0, 1); if (k) A.em(c, x - 200 + i * 200, 390, Math.sin(T * 3 + i) * .08, k * 1.45, c => { A.ov(c, 0, 0, 62, 62, ['#ffd9ea', '#d9f3ff', '#e6f9d2'][i], 0); this.m.itens[i].desenha(c, T); }); }
       if (this.ab > 1.2) { botao(x - 200, 610, 60, '#ff9d3c', I.denovo, () => vai(new Estrada(this.i))); botao(x, 610, 60, '#5cc8ff', I.carro, () => { vai(Garagem); Garagem.muda(2); Garagem.pag = 1; }); botao(x + 200, 610, 60, '#5fd45f', I.mapa, () => vai(Mapa), true); } }

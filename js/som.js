@@ -46,6 +46,7 @@ const Som = {
     const v = speechSynthesis.getVoices().find(v => /pt[-_]BR/i.test(v.lang)); if (v) u.voice = v; return u;
   },
   fala(txt) {
+    if (window.AndroidVoz) { if (this.ligado) AndroidVoz.fala(txt); return; } // app Android: usa a voz do aparelho
     if (!this.ligado || !window.speechSynthesis) return; if (!this.solto) { this.espera = txt; return; } const ocupado = speechSynthesis.speaking || speechSynthesis.pending; if (ocupado) speechSynthesis.cancel(); const u = this.frase(txt); clearTimeout(this.pend); this.pend = setTimeout(() => { this.pend = 0; if (this.ligado) speechSynthesis.speak(u); }, ocupado ? 120 : 40); // o Safari perde a fala se vier colada ao cancelamento
   }
 };
