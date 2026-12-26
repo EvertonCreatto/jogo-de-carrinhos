@@ -1,13 +1,13 @@
 // Motor do jogo. Coordenadas virtuais: altura fixa 720, largura W conforme a tela (sempre deitado).
 const tela = document.getElementById('tela'), c = tela.getContext('2d'), H = 720, FONTE = '"Chalkboard SE","Baloo 2","Comic Sans MS",sans-serif';
-let W = 1280, esc = 1, virado = false, T = 0, cena = null, botoes = [], particulas = [], cache = new Map();
+let W = 1280, esc = 1, ox = 0, oy = 0, virado = false, T = 0, cena = null, botoes = [], particulas = [], cache = new Map();
 const lim = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, sorte = (a, b) => a + Math.random() * (b - a);
 
 function medir() {
-  const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2); virado = h > w; const maior = Math.max(w, h), menor = Math.min(w, h);
-  tela.width = w * dpr; tela.height = h * dpr; W = lim(H * maior / menor, 960, 1720); esc = Math.min(maior * dpr / W, menor * dpr / H); cache.clear();
+  const w = tela.clientWidth || innerWidth, h = tela.clientHeight || innerHeight, dpr = Math.min(devicePixelRatio || 1, 2); virado = h > w; const maior = Math.max(w, h), menor = Math.min(w, h);
+  tela.width = w * dpr; tela.height = h * dpr; W = lim(H * maior / menor, 960, 2600); esc = Math.min(maior * dpr / W, menor * dpr / H); ox = (maior * dpr - W * esc) / 2; oy = (menor * dpr - H * esc) / 2; cache.clear();
 }
-function posicao(e) { const r = tela.getBoundingClientRect(), px = (e.clientX - r.left) * tela.width / r.width, py = (e.clientY - r.top) * tela.height / r.height; return virado ? [py / esc, (tela.width - px) / esc] : [px / esc, py / esc]; }
+function posicao(e) { const r = tela.getBoundingClientRect(), px = (e.clientX - r.left) * tela.width / r.width, py = (e.clientY - r.top) * tela.height / r.height; return virado ? [(py - ox) / esc, (tela.width - px - oy) / esc] : [(px - ox) / esc, (py - oy) / esc]; }
 
 // guarda desenhos parados como imagem, para a estrada rodar lisa
 function figura(chave, w, h, f, base = true) {
@@ -41,7 +41,7 @@ let troca = 0, preso = null;
 
 function ceu(m, desl = 0) {
   const g = c.createLinearGradient(0, 0, 0, 520); g.addColorStop(0, m.ceu[0]); g.addColorStop(1, m.ceu[1]); c.fillStyle = g; c.fillRect(0, 0, W, H);
-  for (let i = 0; i < 5; i++) { const x = ((i * 390 - desl * .06 + T * 6) % 1950 + 1950) % 1950 - 150, y = 90 + (i * 67) % 130; if (m.particula === 'estrelas') { for (let k = 0; k < 5; k++) A.estrela(c, x + k * 71, (y * (k + 1) * 1.7) % 380, 5 + k % 3 * 2, '#fff6c2', 0); } else if (m.particula !== 'bolhas') { c.globalAlpha = .85; A.ov(c, x, y, 52, 26, '#fff', 0); A.ov(c, x - 34, y + 8, 34, 18, '#fff', 0); A.ov(c, x + 36, y + 7, 36, 19, '#fff', 0); c.globalAlpha = 1; } }
+  for (let i = 0; i < 5; i++) { const L = Math.max(1950, W + 400), x = ((i * L / 5 - desl * .06 + T * 6) % L + L) % L - 150, y = 90 + (i * 67) % 130; if (m.particula === 'estrelas') { for (let k = 0; k < 5; k++) A.estrela(c, x + k * 71, (y * (k + 1) * 1.7) % 380, 5 + k % 3 * 2, '#fff6c2', 0); } else if (m.particula !== 'bolhas') { c.globalAlpha = .85; A.ov(c, x, y, 52, 26, '#fff', 0); A.ov(c, x - 34, y + 8, 34, 18, '#fff', 0); A.ov(c, x + 36, y + 7, 36, 19, '#fff', 0); c.globalAlpha = 1; } }
   [[m.morroLonge, .15, 400, 55, 310], [m.morroPerto, .32, 465, 42, 210]].forEach(([cor, k, y, a, l]) => { c.fillStyle = cor; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W + 40; x += 40) c.lineTo(x, y + Math.sin((x + desl * k) / l) * a + Math.sin((x + desl * k) / (l * .43)) * a * .35); c.lineTo(W + 40, H); c.fill(); });
 }
 function clima(m, desl = 0) { if (m.particula !== 'neve' && m.particula !== 'bolhas') return; const b = m.particula === 'bolhas'; for (let i = 0; i < 34; i++) { const v = 40 + i % 5 * 18, x = ((i * 137 - desl * .5 + Math.sin(T + i) * 30) % W + W) % W; let y = (i * 97 + T * v) % (H + 40) - 20; if (b) { y = H - y; c.globalAlpha = .6; c.beginPath(); c.arc(x, y, 5 + i % 4 * 3, 0, 7); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); } else { c.globalAlpha = .9; A.ov(c, x, y, 4 + i % 4, 4 + i % 4, '#fff', 0); } } c.globalAlpha = 1; }
@@ -56,7 +56,7 @@ const Abertura = {
     const n = Carro.d.nome; texto(n ? 'Os Carrinhos de' : 'Meus', W / 2, 92, 58, '#fff'); texto(n || 'Carrinhos', W / 2, 190, 118, '#ffd84d', '#d9417f');
     botao(W / 2 + 190, 470, 84, '#ff5d86', I.play, () => { Som.toca('festa'); Som.fala('Vamos arrumar o carrinho!'); vai(Garagem); }, true);
     botao(W - 70, 64, 32, '#9aa3b5', I.engrenagem, () => { }); botoes[botoes.length - 1].segura = true; if (this.segurando) texto('Segure...', W - 180, 64, 28);
-    botao(70, 64, 36, '#5cc8ff', I.som, () => { Som.ligado = !Som.ligado; if (!Som.ligado && window.speechSynthesis) speechSynthesis.cancel(); });
+    botao(70, 64, 36, '#5cc8ff', I.som, () => { Som.ligado = !Som.ligado; if (Som.ligado) { Som.toca('festa'); Som.fala('Som ligado!'); } if (!Som.ligado && window.speechSynthesis) speechSynthesis.cancel(); });
   }, solta() { this.segurando = false; }
 };
 
@@ -261,7 +261,7 @@ class Premio {
 let ult = 0, dedo = null;
 function passo(dt) { T += dt; troca = Math.max(0, troca - dt * 2.5); cena.upd(dt); particulas.forEach(p => { p.v -= dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; }); particulas = particulas.filter(p => p.v > 0); }
 function pinta() {
-  c.setTransform(1, 0, 0, 1, 0, 0); if (virado) c.setTransform(0, esc, -esc, 0, tela.width, 0); else c.setTransform(esc, 0, 0, esc, 0, 0); botoes = []; c.save(); cena.des(); c.restore(); if (!(cena instanceof Estrada)) desenhaParticulas(false); desenhaParticulas(true); if (troca) { c.globalAlpha = troca; c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.fillStyle = '#8fe0ff'; c.fillRect(0, 0, tela.width, tela.height); c.save(); if (virado) c.setTransform(0, esc, -esc, 0, tela.width - oy, ox); else c.setTransform(esc, 0, 0, esc, ox, oy); c.beginPath(); c.rect(0, 0, W, H); c.clip(); botoes = []; c.save(); cena.des(); c.restore(); if (!(cena instanceof Estrada)) desenhaParticulas(false); desenhaParticulas(true); if (troca) { c.globalAlpha = troca; c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; } c.restore();
 }
 function quadro(t) { requestAnimationFrame(quadro); const dt = Math.min(.04, (t - ult) / 1000 || 0); ult = t; passo(dt); pinta(); Som.musica(); }
 tela.addEventListener('pointerdown', e => {
@@ -269,10 +269,11 @@ tela.addEventListener('pointerdown', e => {
   const b = [...botoes].reverse().find(b => b.rw ? Math.abs(x - b.x) < b.rw && Math.abs(y - b.y) < b.rh : Math.hypot(x - b.x, y - b.y) < b.r); if (b) { if (b.gas) cena.acel = e.pointerId; else if (b.segura) cena.segurando = true; else if (troca < .6) b.acao(); } else cena.toca?.(x, y);
 });
 tela.addEventListener('pointermove', e => { if (e.pointerId === dedo) cena.move?.(...posicao(e)); });
-const larga = cancelado => e => { Som.acorda(); if (cena.acel === e.pointerId) cena.acel = null; if (e.pointerId !== dedo) return; dedo = null; if (!cancelado) cena.solta?.(...posicao(e)); else cena.segurando = false; preso = null; };
+const larga = cancelado => e => { Som.acorda(true); if (cena.acel === e.pointerId) cena.acel = null; if (e.pointerId !== dedo) return; dedo = null; if (!cancelado) cena.solta?.(...posicao(e)); else cena.segurando = false; preso = null; };
 tela.addEventListener('pointerup', larga(false)); tela.addEventListener('pointercancel', larga(true));
 document.addEventListener('touchmove', e => e.preventDefault(), { passive: false }); document.addEventListener('contextmenu', e => e.preventDefault());
-document.addEventListener('visibilitychange', () => { if (document.hidden) { cena.acel = null; Carro.salva(); Som.ctx?.suspend(); window.speechSynthesis?.cancel(); } });
-addEventListener('resize', medir); addEventListener('orientationchange', () => setTimeout(medir, 300));
+document.addEventListener('visibilitychange', () => { if (document.hidden) { cena.acel = null; Carro.salva(); Som.ctx?.suspend(); window.speechSynthesis?.cancel(); Som.mudo?.pause(); Som.solto = false; } });
+addEventListener('resize', medir); window.visualViewport?.addEventListener('resize', medir); if (window.ResizeObserver) new ResizeObserver(medir).observe(tela);
+['touchend', 'click', 'keydown'].forEach(n => addEventListener(n, () => Som.acorda(true), { passive: true })); addEventListener('orientationchange', () => setTimeout(medir, 300));
 medir(); Carro.inicia(); cena = Abertura; cena.entra(); requestAnimationFrame(quadro);
 if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => { });

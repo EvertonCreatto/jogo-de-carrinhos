@@ -1,9 +1,19 @@
 // Sons e música sintetizados na hora (nenhum arquivo de áudio) + voz em português do próprio aparelho.
 const Som = {
   ctx: null, ligado: true, passo: 0, prox: 0, mundo: 0,
-  acorda() {
-    if (!this.ctx) { const K = window.AudioContext || window.webkitAudioContext; if (!K) return; this.ctx = new K(); this.sai = this.ctx.createGain(); this.sai.gain.value = .5; this.sai.connect(this.ctx.destination); this.prox = this.ctx.currentTime + .1; }
+  // O iPhone só libera som quando o dedo SAI da tela (gesto = true) e, no modo silencioso, só toca o que é "mídia".
+  acorda(gesto) {
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) { }
+    if (!this.ctx) { const K = window.AudioContext || window.webkitAudioContext; if (!K) return; this.ctx = new K(); this.sai = this.ctx.createGain(); this.sai.gain.value = .5; const lm = this.ctx.createDynamicsCompressor(); lm.threshold.value = -12; lm.ratio.value = 12; this.sai.connect(lm); lm.connect(this.ctx.destination); this.prox = this.ctx.currentTime + .1; }
     if (this.ctx.state !== 'running') this.ctx.resume().catch(() => { });
+    if (!gesto || this.solto) return; this.solto = true;
+    const b = this.ctx.createBufferSource(); b.buffer = this.ctx.createBuffer(1, 1, 22050); b.connect(this.ctx.destination); b.start(0);
+    if (window.speechSynthesis) { const f = this.espera; this.espera = null; if (f && this.ligado) speechSynthesis.speak(this.frase(f)); else { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } }
+    if (!navigator.audioSession && /iPhone|iPad|iPod/.test(navigator.userAgent)) { // iOS antigo: um áudio mudo em repetição faz o jogo contar como mídia
+      const n = 4000, w = new DataView(new ArrayBuffer(44 + n)), t = (o, s) => [...s].forEach((q, i) => w.setUint8(o + i, q.charCodeAt(0)));
+      t(0, 'RIFF'); w.setUint32(4, 36 + n, true); t(8, 'WAVEfmt '); w.setUint32(16, 16, true); w.setUint16(20, 1, true); w.setUint16(22, 1, true); w.setUint32(24, 8000, true); w.setUint32(28, 8000, true); w.setUint16(32, 1, true); w.setUint16(34, 8, true); t(36, 'data'); w.setUint32(40, n, true); for (let i = 0; i < n; i++) w.setUint8(44 + i, 128);
+      this.mudo = new Audio(URL.createObjectURL(new Blob([w], { type: 'audio/wav' }))); this.mudo.loop = true; this.mudo.play().catch(() => { this.solto = false; });
+    }
   },
   nota(f, quando, dur, tipo = 'sine', vol = .2, f2) {
     if (!this.ctx || !this.ligado) return; const x = this.ctx, o = x.createOscillator(), g = x.createGain(), t = x.currentTime + quando;
@@ -31,8 +41,11 @@ const Som = {
       this.passo++; this.prox += .24;
     }
   },
+  frase(txt) {
+    const u = new SpeechSynthesisUtterance(txt); u.lang = 'pt-BR'; u.pitch = 1.25; u.rate = .95;
+    const v = speechSynthesis.getVoices().find(v => /pt[-_]BR/i.test(v.lang)); if (v) u.voice = v; return u;
+  },
   fala(txt) {
-    if (!this.ligado || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = 'pt-BR'; u.pitch = 1.25; u.rate = .95;
-    const v = speechSynthesis.getVoices().find(v => /pt[-_]BR/i.test(v.lang)); if (v) u.voice = v; speechSynthesis.speak(u);
+    if (!this.ligado || !window.speechSynthesis) return; if (!this.solto) { this.espera = txt; return; } const ocupado = speechSynthesis.speaking || speechSynthesis.pending; if (ocupado) speechSynthesis.cancel(); const u = this.frase(txt); clearTimeout(this.pend); this.pend = setTimeout(() => { this.pend = 0; if (this.ligado) speechSynthesis.speak(u); }, ocupado ? 120 : 40); // o Safari perde a fala se vier colada ao cancelamento
   }
 };
